@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="textGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff"/>
+      <stop offset="100%" style="stop-color:#c7c6c6"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" fill="#131313" rx="2"/>
+  <rect x="1" y="1" width="30" height="30" fill="none" stroke="#474747" stroke-width="0.5" rx="1.5"/>
+  <text x="6" y="22" font-family="monospace" font-size="16" font-weight="bold" fill="url(#textGlow)">ZH</text>
+  <text x="4" y="10" font-family="monospace" font-size="5" fill="#c7c6c6">$</text>
+  <rect x="8" y="7" width="20" height="1" fill="#919191" opacity="0.4"/>
+  <rect x="4" y="26" width="6" height="1.5" fill="#ffffff" opacity="0.8">
+    <animate attributeName="opacity" values="0.8;0.3;0.8" dur="1s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="12" y="26" width="16" height="1" fill="#919191" opacity="0.3"/>
+  <circle cx="28" cy="5" r="1.5" fill="#ffffff" opacity="0.6">
+    <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+  </circle>
+</svg>
