@@ -7,7 +7,7 @@ export const siteConfig = {
     disableCopy: true,
     disableRightClick: true,
     disableSelection: true,
-    disableDevTools: false,
+    disableDevTools: true,
   },
   
   messages: {
