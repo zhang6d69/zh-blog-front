@@ -5,6 +5,177 @@ import type { Article, Project, Profile, SystemStatus } from '@/types'
 export const useBlogStore = defineStore('blog', () => {
   const articles = ref<Article[]>([
     {
+      id: '00',
+      title: '知寒博客前端项目介绍',
+      slug: 'zh-blog-front-introduction',
+      excerpt: '一个极简风格的个人技术博客前端项目，采用终端美学设计，打造沉浸式的阅读体验...',
+      content: `# 知寒博客前端项目介绍
+
+## 项目简介
+
+知寒博客是一个现代化的个人博客系统前端，以终端/命令行界面为设计灵感，融合了赛博朋克风格的视觉元素。项目采用 Vue 3 + TypeScript + Tailwind CSS 技术栈构建，提供流畅的用户体验和优雅的响应式设计。
+
+## 功能特性
+
+### 核心功能
+
+- **首页仪表盘** - 系统状态概览、实时时钟、快捷导航
+- **文章列表** - 分类筛选、关键词搜索、标签管理
+- **文章详情** - Markdown 渲染、代码高亮、目录导航
+- **项目展示** - 项目状态筛选、技术栈展示
+- **关于页面** - 个人信息、技能展示、社交链接
+
+### 界面特性
+
+- **终端美学设计** - 命令行风格的界面元素
+- **响应式布局** - 完美适配桌面端、平板、移动端
+- **深色主题** - 护眼的暗色系配色方案
+- **流畅动画** - 页面切换、元素入场动画效果
+- **目录导航** - 文章阅读时的快速定位功能
+
+### 安全特性
+
+- 禁用右键菜单
+- 禁用文本选择
+- 禁用复制功能
+- 开发者工具检测与警告
+
+## 技术栈
+
+| 技术 | 版本 | 说明 |
+|------|------|------|
+| Vue 3 | ^3.5.30 | 渐进式 JavaScript 框架 |
+| TypeScript | ~5.9.3 | JavaScript 的类型超集 |
+| Vue Router | ^4.6.4 | Vue.js 官方路由 |
+| Pinia | ^3.0.4 | Vue.js 状态管理 |
+| Tailwind CSS | ^4.2.2 | 实用优先的 CSS 框架 |
+| Vite | ^8.0.1 | 下一代前端构建工具 |
+| Marked | ^17.0.5 | Markdown 解析器 |
+| Highlight.js | ^11.11.1 | 代码语法高亮 |
+
+## 项目结构
+
+\`\`\`
+zh-blog-front/
+├── public/                 # 静态资源
+│   └── images/            # 图片资源
+├── src/
+│   ├── components/        # 组件目录
+│   │   ├── layout/       # 布局组件
+│   │   └── ui/           # UI 组件
+│   ├── config/           # 配置文件
+│   ├── stores/           # 状态管理
+│   ├── types/            # 类型定义
+│   ├── views/            # 页面视图
+│   ├── App.vue           # 根组件
+│   ├── main.ts           # 入口文件
+│   └── style.css         # 全局样式
+├── .env.development      # 开发环境变量
+├── .env.production       # 生产环境变量
+├── tailwind.config.js    # Tailwind 配置
+├── vite.config.ts        # Vite 配置
+└── package.json          # 项目配置
+\`\`\`
+
+## 快速开始
+
+### 环境要求
+
+- Node.js >= 18.0.0
+- npm >= 9.0.0 或 pnpm >= 8.0.0
+
+### 安装依赖
+
+\`\`\`bash
+npm install
+# 或
+pnpm install
+\`\`\`
+
+### 开发模式
+
+\`\`\`bash
+npm run dev
+\`\`\`
+
+访问 http://localhost:5173 查看项目
+
+### 生产构建
+
+\`\`\`bash
+npm run build
+\`\`\`
+
+构建产物将输出到 \`dist/\` 目录
+
+## 页面展示
+
+### 首页 (Home)
+
+- 系统状态仪表盘
+- 实时时钟显示
+- 快捷操作入口
+- 最近文章列表
+
+### 文章列表 (Articles)
+
+- 文章卡片展示
+- 分类筛选功能
+- 关键词搜索
+- 标签云展示
+
+### 文章详情 (Article Detail)
+
+- Markdown 渲染
+- 代码语法高亮
+- 目录导航（桌面端侧边栏 / 移动端底部抽屉）
+- 响应式排版
+
+### 项目展示 (Projects)
+
+- 项目卡片展示
+- 状态筛选（进行中/已完成/计划中）
+- 技术栈标签
+- 项目链接
+
+### 关于页面 (About)
+
+- 个人信息展示
+- 技能进度条
+- 社交链接
+- 系统统计信息
+
+## 响应式设计
+
+| 设备类型 | 断点 | 布局特点 |
+|----------|------|----------|
+| 移动端 | < 768px | 单列布局，底部抽屉导航 |
+| 平板端 | 768px - 1024px | 自适应布局，优化触控体验 |
+| 桌面端 | > 1024px | 多列布局，侧边栏目录导航 |
+
+## 开发计划
+
+- [ ] 评论系统
+- [ ] 文章归档页面
+- [ ] 搜索功能增强
+- [ ] RSS 订阅
+- [ ] 国际化支持
+- [ ] PWA 支持
+
+## 总结
+
+这个项目是我个人博客的前端部分，采用现代化的技术栈和独特的设计风格。通过终端美学的界面设计，为读者提供沉浸式的阅读体验。项目完全开源，欢迎交流和改进。
+
+---
+
+**知寒** - 用代码记录生活，用文字分享思考。`,
+      category: 'TECH',
+      tags: ['Vue', 'TypeScript', 'Frontend', 'Blog'],
+      date: '2026.03.22',
+      readTime: 10,
+      size: '8.2KB'
+    },
+    {
       id: '01',
       title: '深入理解 Vue 3 响应式系统',
       slug: 'vue3-reactivity-deep-dive',
@@ -1065,6 +1236,15 @@ TypeScript 的类型系统非常强大，掌握类型体操可以让我们写出
   ])
 
   const projects = ref<Project[]>([
+    {
+      id: '00',
+      title: 'ZH_BLOG_FRONT',
+      description: '知寒博客前端项目 - 终端美学设计的个人技术博客，Vue3 + TypeScript + Tailwind CSS',
+      tech: ['Vue3', 'TypeScript', 'Tailwind CSS', 'Vite'],
+      status: 'ACTIVE',
+      link: 'https://github.com/zhang6d69/zh-blog-front',
+      github: 'https://github.com/zhang6d69/zh-blog-front'
+    },
     {
       id: '01',
       title: 'ARCHIVIST_UI',
