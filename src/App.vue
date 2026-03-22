@@ -7,6 +7,9 @@ import { siteConfig } from '@/config/site.config'
 
 const isLoading = ref(true)
 const showDevToolsWarning = ref(false)
+let lastWidth = 0
+let lastHeight = 0
+let devToolsCheckInterval: number | null = null
 
 const showWarning = () => {
   if (siteConfig.features.disableDevTools) {
@@ -35,6 +38,37 @@ const handleContextMenu = (e: MouseEvent) => {
 }
 
 const handleDevToolsOpen = () => {
+  if (!siteConfig.features.disableDevTools) return
+
+  const currentWidth = window.innerWidth
+  const currentHeight = window.innerHeight
+  
+  const widthChanged = Math.abs(currentWidth - lastWidth)
+  const heightChanged = Math.abs(currentHeight - lastHeight)
+
+  const isMobile = /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  const isEdge = /Edg/i.test(navigator.userAgent)
+  
+  const isOrientationChange = (
+    (currentWidth > currentHeight && lastWidth < lastHeight) ||
+    (currentWidth < currentHeight && lastWidth > lastHeight)
+  )
+  
+  if (isOrientationChange && (widthChanged > 50 || heightChanged > 50)) {
+    lastWidth = currentWidth
+    lastHeight = currentHeight
+    return
+  }
+  
+  if ((isMobile || isEdge) && (widthChanged > 100 || heightChanged > 100)) {
+    lastWidth = currentWidth
+    lastHeight = currentHeight
+    return
+  }
+  
+  lastWidth = currentWidth
+  lastHeight = currentHeight
+
   const threshold = 160
   const widthThreshold = window.outerWidth - window.innerWidth > threshold
   const heightThreshold = window.outerHeight - window.innerHeight > threshold
@@ -49,19 +83,27 @@ onMounted(() => {
     isLoading.value = false
   }, 800)
   
+  lastWidth = window.innerWidth
+  lastHeight = window.innerHeight
+  
   document.addEventListener('keydown', handleKeyDown)
   document.addEventListener('contextmenu', handleContextMenu)
-  window.addEventListener('resize', handleDevToolsOpen)
   
-  setInterval(() => {
-    handleDevToolsOpen()
-  }, 1000)
+  if (siteConfig.features.disableDevTools) {
+    window.addEventListener('resize', handleDevToolsOpen)
+    devToolsCheckInterval = window.setInterval(() => {
+      handleDevToolsOpen()
+    }, 1000)
+  }
 })
 
 onUnmounted(() => {
   document.removeEventListener('keydown', handleKeyDown)
   document.removeEventListener('contextmenu', handleContextMenu)
   window.removeEventListener('resize', handleDevToolsOpen)
+  if (devToolsCheckInterval) {
+    clearInterval(devToolsCheckInterval)
+  }
 })
 </script>
 
@@ -121,30 +163,30 @@ onUnmounted(() => {
 
 <style>
 .page-enter-active {
-  animation: pageIn 0.3s ease-out;
+  animation: pageGlitchIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .page-leave-active {
-  animation: pageOut 0.2s ease-in;
+  animation: pageGlitchOut 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@keyframes pageIn {
-  from {
+@keyframes pageGlitchIn {
+  0% {
     opacity: 0;
     transform: translateY(10px);
   }
-  to {
+  100% {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@keyframes pageOut {
-  from {
+@keyframes pageGlitchOut {
+  0% {
     opacity: 1;
     transform: translateY(0);
   }
-  to {
+  100% {
     opacity: 0;
     transform: translateY(-10px);
   }

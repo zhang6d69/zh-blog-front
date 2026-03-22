@@ -21,6 +21,13 @@ export interface Project {
   github?: string
 }
 
+export interface Task {
+  name: string
+  result: string
+  reward?: string
+  cause?: string
+}
+
 export interface Profile {
   identity: string
   role: string
@@ -33,6 +40,32 @@ export interface Profile {
     email?: string
     twitter?: string
   }
+  avatar: string
+  status: string
+  workStatus: string
+  currentTask: string
+  gear: string[]
+  level: number
+  exp: number
+  nextLevelExp: number
+  achievements: string[]
+  nicknames: string[]
+  motto: string
+  favoriteGear: string
+  playtime: string
+  completedQuests: number
+  failedQuests: number
+  completedTasks: Task[]
+  failedTasks: Task[]
+  internetSpeed: string
+  favoriteFood: string
+  coffeeLevel: number
+  bugCount: number
+  996: boolean
+  hairStyle: string
+  mood: string
+  cpuUsage: string
+  memoryUsage: string
 }
 
 export interface SystemStatus {

@@ -4,10 +4,11 @@ export const siteConfig = {
   description: 'A minimalist blog with terminal aesthetic',
   
   features: {
-    disableCopy: true,
-    disableRightClick: true,
-    disableSelection: true,
-    disableDevTools: true,
+    disableCopy: import.meta.env.VITE_DISABLE_COPY === 'true',
+    disableRightClick: import.meta.env.VITE_DISABLE_RIGHT_CLICK === 'true',
+    disableSelection: import.meta.env.VITE_DISABLE_SELECTION === 'true',
+    disableDevTools: import.meta.env.VITE_DISABLE_DEV_TOOLS === 'true',
+    enableIPFetch: import.meta.env.VITE_ENABLE_IP_FETCH === 'true',
   },
   
   messages: {

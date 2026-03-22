@@ -79,11 +79,11 @@ const navigateTo = (slug: string) => {
 
 <template>
   <div class="flex flex-col h-full overflow-hidden p-3 md:p-6 gap-3 md:gap-6">
-    <div class="shrink-0">
+    <div class="shrink-0 animate-fade-in">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
         <div>
-          <h1 class="font-headline text-xl md:text-2xl font-bold text-white tracking-tight">~/posts</h1>
-          <p class="font-mono text-xs md:text-sm text-outline mt-1 tracking-widest uppercase">
+          <h1 class="font-headline text-lg md:text-xl font-bold text-white tracking-tight">~/posts</h1>
+          <p class="font-mono text-[10px] md:text-xs text-outline mt-1 tracking-widest uppercase">
             TOTAL: {{ filteredArticles.length }} ENTRIES // FILTER: {{ selectedCategory }}
           </p>
         </div>
@@ -109,7 +109,7 @@ const navigateTo = (slug: string) => {
             selectedCategory === cat 
               ? 'bg-white text-black' 
               : 'bg-zinc-800 text-secondary hover:bg-zinc-700 hover:text-white',
-            'px-2 md:px-3 py-0.5 md:py-1 font-mono text-xs md:text-sm uppercase tracking-wider transition-colors'
+            'px-1.5 md:px-2 py-0.5 font-mono text-[10px] md:text-xs uppercase tracking-wider transition-colors'
           ]"
         >
           [{{ cat }}]
@@ -119,10 +119,11 @@ const navigateTo = (slug: string) => {
 
     <div class="flex-1 overflow-y-auto">
       <div class="grid gap-3 md:gap-4">
-        <div 
-          v-for="article in filteredArticles" 
+        <div
+          v-for="(article, index) in filteredArticles"
           :key="article.id"
-          class="bg-[#1c1b1b] border border-outline-variant/20 p-3 md:p-5 hover:border-primary/40 transition-colors group cursor-pointer"
+          class="bg-[#1c1b1b] border border-outline-variant/20 p-3 md:p-5 hover:border-primary/40 transition-colors group cursor-pointer animate-fade-in-soft"
+          :style="{ animationDelay: `${index * 0.03}s` }"
           @click="navigateTo(article.slug)"
           @keydown.enter="navigateTo(article.slug)"
           tabindex="0"

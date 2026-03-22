@@ -12,6 +12,6 @@ defineProps<{
       <span class="font-mono text-[10px] md:text-xs lg:text-sm text-green-400 tracking-widest truncate">$ {{ label.toLowerCase() }}</span>
       <span class="material-symbols-outlined text-sm md:text-base text-primary/30 shrink-0">{{ icon }}</span>
     </div>
-    <div class="font-headline text-base md:text-lg font-bold text-white">{{ value }}</div>
+    <div class="font-headline text-base md:text-lg font-bold text-white animate-soft-glow">{{ value }}</div>
   </div>
 </template>

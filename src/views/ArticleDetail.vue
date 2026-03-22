@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBlogStore } from '@/stores/blog'
 import { marked } from 'marked'
@@ -9,11 +9,27 @@ const route = useRoute()
 const router = useRouter()
 const store = useBlogStore()
 
+interface TocItem {
+  id: string
+  text: string
+  level: number
+}
+
+const toc = ref<TocItem[]>([])
+const activeId = ref('')
+const showToc = ref(true)
+const showMobileToc = ref(false)
+
 const renderer = new marked.Renderer()
 renderer.code = function({ text, lang }: { text: string; lang?: string }) {
   const language = lang && hljs.getLanguage(lang) ? lang : 'plaintext'
   const highlighted = hljs.highlight(text, { language }).value
   return `<pre class="hljs"><code class="language-${language}">${highlighted}</code></pre>`
+}
+
+renderer.heading = function(data: { text: string; depth: number }) {
+  const id = data.text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-')
+  return `<h${data.depth} id="${id}">${data.text}</h${data.depth}>`
 }
 
 marked.setOptions({
@@ -34,6 +50,59 @@ const goBack = () => {
 const renderedContent = computed(() => {
   if (!article.value) return ''
   return marked(article.value.content) as string
+})
+
+const extractToc = () => {
+  if (!article.value) return
+  const headingRegex = /^(#{1,4})\s+(.+)$/gm
+  const matches: TocItem[] = []
+  let match
+  while ((match = headingRegex.exec(article.value.content)) !== null) {
+    const level = match[1].length
+    const text = match[2].trim()
+    const id = text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-')
+    matches.push({ id, text, level })
+  }
+  toc.value = matches
+}
+
+const scrollToHeading = (id: string) => {
+  const element = document.getElementById(id)
+  if (element) {
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    activeId.value = id
+  }
+}
+
+const handleScroll = () => {
+  const headings = toc.value.map(item => ({
+    id: item.id,
+    element: document.getElementById(item.id)
+  })).filter(h => h.element)
+  
+  for (let i = headings.length - 1; i >= 0; i--) {
+    const heading = headings[i]
+    if (heading.element) {
+      const rect = heading.element.getBoundingClientRect()
+      if (rect.top <= 150) {
+        activeId.value = heading.id
+        return
+      }
+    }
+  }
+  if (headings.length > 0) {
+    activeId.value = headings[0].id
+  }
+}
+
+onMounted(() => {
+  nextTick(() => {
+    extractToc()
+    if (toc.value.length > 0) {
+      activeId.value = toc.value[0].id
+    }
+    window.addEventListener('scroll', handleScroll)
+  })
 })
 
 const getCategoryColor = (category: string) => {
@@ -81,19 +150,39 @@ const getTagColor = (tag: string) => {
 @import 'highlight.js/styles/atom-one-dark.css';
 
 .hljs {
-  background: #1c1b1b !important;
-  border: 1px solid rgba(71, 71, 71, 0.2);
+  background: #0d0d0 !important;
+  border: 1px solid rgba(71, 71, 71, 0.15);
   border-radius: 0;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   overflow-x: auto;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
-  line-height: 1.5;
+  font-size: 0.8rem;
+  line-height: 1.6;
 }
 
 .hljs code {
   background: transparent;
   padding: 0;
+}
+
+.mobile-toc-enter-active,
+.mobile-toc-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.mobile-toc-enter-active > div:last-child,
+.mobile-toc-leave-active > div:last-child {
+  transition: transform 0.2s ease;
+}
+
+.mobile-toc-enter-from,
+.mobile-toc-leave-to {
+  opacity: 0;
+}
+
+.mobile-toc-enter-from > div:last-child,
+.mobile-toc-leave-to > div:last-child {
+  transform: translateY(100%);
 }
 </style>
 
@@ -141,27 +230,106 @@ const getTagColor = (tag: string) => {
         </div>
       </div>
       
-      <div class="flex-1 overflow-y-auto p-3 md:p-6">
-        <div class="max-w-3xl">
-          <div class="prose prose-invert prose-sm max-w-none
-            prose-headings:font-mono prose-headings:text-primary
-            prose-h1:text-xl prose-h1:md:text-2xl prose-h1:mt-6 prose-h1:mb-4
-            prose-h2:text-lg prose-h2:md:text-xl prose-h2:mt-5 prose-h2:mb-3
-            prose-h3:text-base prose-h3:md:text-lg prose-h3:mt-4 prose-h3:mb-2
-            prose-p:text-secondary prose-p:leading-relaxed
-            prose-code:text-green-400 prose-code:bg-surface-container-high prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded
-            prose-pre:bg-surface-container-high prose-pre:border prose-pre:border-outline-variant/20
-            prose-blockquote:border-l-green-400 prose-blockquote:text-secondary prose-blockquote:italic
-            prose-ul:text-secondary prose-ol:text-secondary
-            prose-li:marker:text-outline
-            prose-a:text-green-400 prose-a:no-underline hover:prose-a:underline
-            prose-strong:text-white prose-em:text-secondary
-            prose-hr:border-outline-variant/30
-          ">
-            <div v-html="renderedContent" />
+      <div class="flex-1 overflow-y-auto">
+        <div class="flex justify-center">
+          <div class="flex w-full max-w-6xl">
+            <article class="flex-1 px-4 md:px-8 py-6 md:py-10 max-w-3xl">
+              <div class="prose prose-invert prose-sm md:prose-base max-w-none
+              prose-headings:font-mono prose-headings:text-primary prose-headings:font-bold
+              prose-h1:text-2xl prose-h1:md:text-3xl prose-h1:mt-8 prose-h1:mb-6 prose-h1:pb-3 prose-h1:border-b prose-h1:border-outline-variant/20
+              prose-h2:text-xl prose-h2:md:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-h2:border-b prose-h2:border-outline-variant/20
+              prose-h3:text-lg prose-h3:md:text-xl prose-h3:mt-6 prose-h3:mb-3 prose-h3:text-white
+              prose-h4:text-base prose-h4:md:text-lg prose-h4:mt-4 prose-h4:mb-2 prose-h4:text-secondary
+              prose-p:text-secondary prose-p:leading-[1.8] prose-p:mb-4
+              prose-code:text-green-400 prose-code:bg-zinc-800 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-mono
+              prose-pre:bg-[#1c1b1b] prose-pre:border prose-pre:border-outline-variant/20 prose-pre:rounded-none prose-pre:my-6
+              prose-blockquote:border-l-4 prose-blockquote:border-green-400 prose-blockquote:bg-zinc-900/50 prose-blockquote:py-1 prose-blockquote:px-4 prose-blockquote:my-4 prose-blockquote:not-italic
+              prose-blockquote:text-secondary prose-blockquote:leading-relaxed
+              prose-ul:text-secondary prose-ol:text-secondary prose-ul:my-4 prose-ol:my-4
+              prose-li:marker:text-green-400 prose-li:leading-relaxed prose-li:my-1
+              prose-a:text-green-400 prose-a:no-underline prose-a:font-medium hover:prose-a:underline
+              prose-strong:text-white prose-strong:font-semibold prose-em:text-secondary
+              prose-hr:border-outline-variant/30 prose-hr:my-8
+              prose-img:mx-auto prose-img:my-6 prose-img:rounded-none prose-img:border prose-img:border-outline-variant/20
+              prose-table:w-full prose-table:border-collapse prose-th:bg-zinc-800 prose-th:p-3 prose-th:text-left prose-th:text-primary prose-th:font-mono
+              prose-td:p-3 prose-td:border-t prose-td:border-outline-variant/20
+            ">
+              <div v-html="renderedContent" />
+            </div>
+          </article>
+          
+          <aside v-if="toc.length > 0 && showToc" class="hidden lg:block w-48 shrink-0 py-6 md:py-10 pl-4">
+            <div class="sticky top-6 bg-[#1c1b1b] border border-outline-variant/20 p-3">
+              <div class="font-mono text-sm text-secondary mb-3 tracking-wider uppercase flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">toc</span>
+                目录
+              </div>
+              <nav class="space-y-1">
+                <button
+                  v-for="item in toc"
+                  :key="item.id"
+                  @click="scrollToHeading(item.id)"
+                  :class="[
+                    activeId === item.id 
+                      ? 'text-primary bg-zinc-800' 
+                      : 'text-outline hover:text-white',
+                    'w-full text-left font-mono text-sm py-2 px-2 transition-colors truncate block'
+                  ]"
+                  :style="{ paddingLeft: `${(item.level - 1) * 8 + 8}px` }"
+                >
+                  {{ item.text }}
+                </button>
+              </nav>
+            </div>
+          </aside>
           </div>
         </div>
       </div>
+      
+      <button
+        v-if="toc.length > 0"
+        @click="showMobileToc = true"
+        class="lg:hidden fixed bottom-6 right-6 w-12 h-12 bg-zinc-800 border border-outline-variant/30 flex items-center justify-center text-primary hover:text-white hover:bg-zinc-700 transition-colors z-40"
+      >
+        <span class="material-symbols-outlined">toc</span>
+      </button>
+      
+      <Teleport to="body">
+        <Transition name="mobile-toc">
+          <div v-if="showMobileToc" class="fixed inset-0 z-50 lg:hidden">
+            <div class="absolute inset-0 bg-black/80" @click="showMobileToc = false"></div>
+            <div class="absolute bottom-0 left-0 right-0 bg-zinc-900 border-t border-outline-variant/20 max-h-[70vh] overflow-y-auto">
+              <div class="p-4">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="font-mono text-xs text-secondary tracking-wider uppercase flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">toc</span>
+                    ON_THIS_PAGE
+                  </div>
+                  <button @click="showMobileToc = false" class="text-outline hover:text-white">
+                    <span class="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <nav class="space-y-1">
+                  <button
+                    v-for="item in toc"
+                    :key="item.id"
+                    @click="scrollToHeading(item.id); showMobileToc = false"
+                    :class="[
+                      activeId === item.id 
+                        ? 'text-primary bg-zinc-800' 
+                        : 'text-outline hover:text-white',
+                      'w-full text-left font-mono text-sm py-2 px-2 transition-colors block'
+                    ]"
+                    :style="{ paddingLeft: `${(item.level - 1) * 12 + 8}px` }"
+                  >
+                    {{ item.text }}
+                  </button>
+                </nav>
+              </div>
+            </div>
+          </div>
+        </Transition>
+      </Teleport>
     </div>
     
     <div v-else class="flex-1 flex items-center justify-center p-3 md:p-6">

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { siteConfig } from '@/config/site.config'
 
 const router = useRouter()
 const route = useRoute()
 const mobileMenuOpen = ref(false)
-const userIP = ref('...')
+const userIP = ref('N/A')
 const loadTime = ref(0)
 
 const currentPath = computed(() => {
@@ -32,6 +33,8 @@ const navigateTo = (path: string) => {
 }
 
 const getUserIP = async (): Promise<string> => {
+  if (!siteConfig.features.enableIPFetch) return 'N/A'
+  
   const apis = [
     'https://ipv4.ipify.org?format=json',
     'https://api.ipify.org?format=json',
@@ -56,8 +59,10 @@ onMounted(async () => {
     loadTime.value = Date.now() - pageStart
   }
   
-  const ip = await getUserIP()
-  userIP.value = ip
+  if (siteConfig.features.enableIPFetch) {
+    const ip = await getUserIP()
+    userIP.value = ip
+  }
 })
 
 onUnmounted(() => {

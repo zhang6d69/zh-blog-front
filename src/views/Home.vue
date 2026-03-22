@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useBlogStore } from '@/stores/blog'
 import SystemClock from '@/components/ui/SystemClock.vue'
 import ProfileCard from '@/components/ui/ProfileCard.vue'
@@ -10,14 +10,26 @@ import { siteConfig } from '@/config/site.config'
 
 const store = useBlogStore()
 
+const activeBarIndex = ref<number | null>(null)
+
 const maxVisitorCount = computed(() => {
   const counts = store.weeklyVisitors.map(v => v.count)
   return Math.max(...counts)
 })
 
 const getBarHeight = (count: number) => {
-  const percentage = (count / maxVisitorCount.value) * 100
-  return Math.max(percentage, 10) + '%'
+  const maxPx = 100
+  const minPx = 10
+  const percentage = count / maxVisitorCount.value
+  return Math.max(percentage * maxPx, minPx) + 'px'
+}
+
+const showTooltip = (idx: number) => {
+  activeBarIndex.value = idx
+}
+
+const hideTooltip = () => {
+  activeBarIndex.value = null
 }
 </script>
 
@@ -57,36 +69,47 @@ const getBarHeight = (count: number) => {
             <span class="font-mono text-xs md:text-sm text-green-400 tracking-widest">$ visitors --total</span>
             <span class="material-symbols-outlined text-lg text-primary/30">group</span>
           </div>
-          <div class="font-headline text-3xl font-bold text-white mt-1 mb-1">{{ store.totalVisitors }}</div>
-          <div class="font-mono text-xs md:text-sm text-secondary tracking-widest text-center mb-4">--weekly</div>
-          <div class="flex-1 w-full flex items-end justify-between gap-1 min-h-[60px]">
+          <div>
+            <div class="font-headline text-3xl font-bold text-white animate-soft-glow">{{ store.totalVisitors }}</div>
+            <div class="font-mono text-xs text-secondary tracking-widest text-center">weekly</div>
+          </div>
+          <div class="flex-1 w-full flex items-end justify-between gap-1 md:gap-2 min-h-[60px] overflow-hidden">
             <div 
               v-for="(item, idx) in store.weeklyVisitors" 
               :key="idx" 
-              class="flex flex-col items-center gap-1 flex-1 relative group cursor-pointer h-full min-w-0"
+              class="flex flex-col items-center flex-1 cursor-pointer min-w-0"
+              @mouseenter="showTooltip(idx)"
+              @mouseleave="hideTooltip()"
+              @touchstart.prevent="showTooltip(idx)"
+              @touchend="hideTooltip()"
             >
+              <div class="w-full flex justify-center mb-1 h-5 overflow-hidden">
+                <span 
+                  class="text-[9px] md:text-[10px] text-white bg-zinc-800 px-1 md:px-1.5 py-0.5 rounded transition-opacity whitespace-nowrap"
+                  :class="activeBarIndex === idx ? 'opacity-100' : 'opacity-0'"
+                >
+                  {{ item.count }}
+                </span>
+              </div>
               <div class="flex-1 w-full flex items-end">
                 <div 
-                  class="w-full bg-primary/40 transition-all duration-500 hover:bg-primary/60 min-h-[4px] relative group"
+                  class="w-full transition-all duration-300 min-h-[4px] rounded-t relative overflow-hidden"
+                  :class="activeBarIndex === idx ? 'opacity-100' : 'opacity-60'"
                   :style="{ height: getBarHeight(item.count) }"
                 >
-                  <div class="absolute -top-5 left-1/2 -translate-x-1/2 bg-zinc-800 px-1.5 py-0.5 text-[8px] text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
-                    {{ item.count }}
-                  </div>
+                  <div class="absolute inset-0 scanline-effect"></div>
                 </div>
               </div>
-              <span class="text-[8px] text-outline shrink-0">{{ item.day }}</span>
+              <span class="text-[9px] md:text-[10px] text-outline mt-1">{{ item.day }}</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="lg:col-span-2 flex flex-col gap-3 md:gap-6 min-h-0 animate-slide-in-right">
-        <div class="flex-1 min-h-0 overflow-hidden">
-          <ArticleList :articles="store.articles.slice(0, 5)" :show-index="true" class="h-full" />
-        </div>
+      <div class="lg:col-span-2 flex flex-col min-h-0 animate-slide-in-right">
+        <ArticleList :articles="store.articles.slice(0, 5)" :show-index="true" class="flex-1 min-h-[150px]" />
         
-        <div class="flex flex-col sm:flex-row gap-3 md:gap-6 shrink-0">
+        <div class="flex flex-col sm:flex-row gap-3 md:gap-6 mt-3 md:mt-6 shrink-0">
           <div class="grid grid-cols-3 sm:flex sm:flex-col gap-2 flex-1 lg:h-64">
             <MetricCard label="LIKES" :value="String(store.totalArticles)" icon="favorite" />
             <MetricCard label="POSTS" :value="String(store.totalArticles)" icon="article" />
