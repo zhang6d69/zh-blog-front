@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, nextTick } from 'vue'
+import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBlogStore } from '@/stores/blog'
 import { marked } from 'marked'
@@ -19,6 +19,7 @@ const toc = ref<TocItem[]>([])
 const activeId = ref('')
 const showToc = ref(true)
 const showMobileToc = ref(false)
+const scrollContainerRef = ref<HTMLElement | null>(null)
 
 const renderer = new marked.Renderer()
 renderer.code = function({ text, lang }: { text: string; lang?: string }) {
@@ -68,23 +69,32 @@ const extractToc = () => {
 
 const scrollToHeading = (id: string) => {
   const element = document.getElementById(id)
-  if (element) {
-    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const container = scrollContainerRef.value
+  if (element && container) {
+    const containerRect = container.getBoundingClientRect()
+    const elementRect = element.getBoundingClientRect()
+    const scrollTop = container.scrollTop + elementRect.top - containerRect.top - 20
+    container.scrollTo({ top: scrollTop, behavior: 'smooth' })
     activeId.value = id
   }
 }
 
 const handleScroll = () => {
+  const container = scrollContainerRef.value
+  if (!container) return
+  
   const headings = toc.value.map(item => ({
     id: item.id,
     element: document.getElementById(item.id)
   })).filter(h => h.element)
   
+  const containerRect = container.getBoundingClientRect()
+  
   for (let i = headings.length - 1; i >= 0; i--) {
     const heading = headings[i]
     if (heading.element) {
       const rect = heading.element.getBoundingClientRect()
-      if (rect.top <= 150) {
+      if (rect.top <= containerRect.top + 150) {
         activeId.value = heading.id
         return
       }
@@ -101,8 +111,16 @@ onMounted(() => {
     if (toc.value.length > 0) {
       activeId.value = toc.value[0].id
     }
-    window.addEventListener('scroll', handleScroll)
+    if (scrollContainerRef.value) {
+      scrollContainerRef.value.addEventListener('scroll', handleScroll)
+    }
   })
+})
+
+onUnmounted(() => {
+  if (scrollContainerRef.value) {
+    scrollContainerRef.value.removeEventListener('scroll', handleScroll)
+  }
 })
 
 const getCategoryColor = (category: string) => {
@@ -230,7 +248,7 @@ const getTagColor = (tag: string) => {
         </div>
       </div>
       
-      <div class="flex-1 overflow-y-auto">
+      <div ref="scrollContainerRef" class="flex-1 overflow-y-auto">
         <div class="flex justify-center">
           <div class="flex w-full max-w-6xl">
             <article class="flex-1 px-4 md:px-8 py-6 md:py-10 max-w-3xl">
