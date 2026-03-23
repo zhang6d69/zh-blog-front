@@ -19,10 +19,10 @@ const store = useBlogStore()
       </p>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden animate-slide-in-left">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6 lg:h-full">
+    <div class="flex-1 min-h-0 overflow-y-auto animate-slide-in-left">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6">
         <!-- Left Column: Avatar + Identity Info -->
-        <div class="bg-[#1c1b1b] border-l-4 border-primary p-3 md:p-5 flex flex-col gap-3 md:gap-4 relative lg:h-full lg:overflow-y-auto animate-fade-in">
+        <div class="bg-[#1c1b1b] border-l-4 border-primary p-3 md:p-5 flex flex-col gap-3 md:gap-4 relative animate-fade-in">
           <div class="absolute inset-0 scanline-effect opacity-20"></div>
           
           <!-- Avatar Display -->
@@ -129,7 +129,7 @@ const store = useBlogStore()
         </div>
 
         <!-- Middle Column: Bio + Others -->
-        <div class="flex flex-col gap-3 md:gap-4 lg:h-full lg:overflow-y-auto animate-fade-in stagger-1">
+        <div class="flex flex-col gap-3 md:gap-4 animate-fade-in stagger-1">
           <!-- Bio -->
           <div class="bg-[#1c1b1b] border border-outline-variant/20 p-3 md:p-4 relative flex-1">
             <div class="absolute inset-0 scanline-effect opacity-20"></div>
@@ -224,7 +224,7 @@ const store = useBlogStore()
         </div>
 
         <!-- Right Column: Stats + Network -->
-        <div class="flex flex-col gap-3 md:gap-4 lg:h-full lg:overflow-y-auto animate-fade-in stagger-2">
+        <div class="flex flex-col gap-3 md:gap-4 animate-fade-in stagger-2">
           <!-- Vitality Status - Enhanced -->
           <div class="bg-[#1c1b1b] border border-purple-500/40 p-3 md:p-4 relative overflow-hidden animate-purple-border-pulse flex-1">
             <div class="absolute inset-0 scanline-effect opacity-30"></div>

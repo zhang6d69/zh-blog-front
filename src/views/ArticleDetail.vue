@@ -20,6 +20,9 @@ const activeId = ref('')
 const showToc = ref(true)
 const showMobileToc = ref(false)
 const scrollContainerRef = ref<HTMLElement | null>(null)
+const headingCountMap = new Map<string, number>()
+const hoveredTocItem = ref<TocItem | null>(null)
+const tocTooltipPosition = ref({ x: 0, y: 0 })
 
 const renderer = new marked.Renderer()
 renderer.code = function({ text, lang }: { text: string; lang?: string }) {
@@ -29,7 +32,10 @@ renderer.code = function({ text, lang }: { text: string; lang?: string }) {
 }
 
 renderer.heading = function(data: { text: string; depth: number }) {
-  const id = data.text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-')
+  const baseId = data.text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-')
+  const count = headingCountMap.get(baseId) || 0
+  headingCountMap.set(baseId, count + 1)
+  const id = count > 0 ? `${baseId}-${count}` : baseId
   return `<h${data.depth} id="${id}">${data.text}</h${data.depth}>`
 }
 
@@ -50,6 +56,7 @@ const goBack = () => {
 
 const renderedContent = computed(() => {
   if (!article.value) return ''
+  headingCountMap.clear()
   return marked(article.value.content) as string
 })
 
@@ -57,11 +64,15 @@ const extractToc = () => {
   if (!article.value) return
   const headingRegex = /^(#{1,4})\s+(.+)$/gm
   const matches: TocItem[] = []
+  const localCountMap = new Map<string, number>()
   let match
   while ((match = headingRegex.exec(article.value.content)) !== null) {
     const level = match[1].length
     const text = match[2].trim()
-    const id = text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-')
+    const baseId = text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-')
+    const count = localCountMap.get(baseId) || 0
+    localCountMap.set(baseId, count + 1)
+    const id = count > 0 ? `${baseId}-${count}` : baseId
     matches.push({ id, text, level })
   }
   toc.value = matches
@@ -77,6 +88,29 @@ const scrollToHeading = (id: string) => {
     container.scrollTo({ top: scrollTop, behavior: 'smooth' })
     activeId.value = id
   }
+}
+
+const handleTocMouseEnter = (item: TocItem, event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  const isTruncated = target.scrollWidth > target.clientWidth
+  if (isTruncated || item.text.length > 20) {
+    hoveredTocItem.value = item
+    const rect = target.getBoundingClientRect()
+    const tooltipWidth = 280
+    const viewportWidth = window.innerWidth
+    let x = rect.left
+    if (x + tooltipWidth > viewportWidth - 16) {
+      x = viewportWidth - tooltipWidth - 16
+    }
+    tocTooltipPosition.value = {
+      x,
+      y: rect.bottom + 4
+    }
+  }
+}
+
+const handleTocMouseLeave = () => {
+  hoveredTocItem.value = null
 }
 
 const handleScroll = () => {
@@ -202,6 +236,16 @@ const getTagColor = (tag: string) => {
 .mobile-toc-leave-to > div:last-child {
   transform: translateY(100%);
 }
+
+.toc-tooltip-enter-active,
+.toc-tooltip-leave-active {
+  transition: opacity 0.15s ease;
+}
+
+.toc-tooltip-enter-from,
+.toc-tooltip-leave-to {
+  opacity: 0;
+}
 </style>
 
 <template>
@@ -276,9 +320,12 @@ const getTagColor = (tag: string) => {
             </div>
           </article>
           
-          <aside v-if="toc.length > 0 && showToc" class="hidden lg:block w-48 shrink-0 py-6 md:py-10 pl-4">
-            <div class="sticky top-6 bg-[#1c1b1b] border border-outline-variant/20 p-3">
-              <div class="font-mono text-sm text-secondary mb-3 tracking-wider uppercase flex items-center gap-1">
+          <aside v-if="toc.length > 0 && showToc" class="hidden lg:block w-64 shrink-0 py-6 md:py-10 pl-4">
+            <div 
+              class="sticky top-6 bg-[#1c1b1b] border border-outline-variant/20 p-3 max-h-[calc(100vh-80px)] overflow-y-auto overscroll-contain"
+              @wheel.stop
+            >
+              <div class="font-mono text-sm text-secondary mb-3 tracking-wider uppercase flex items-center gap-1 bg-[#1c1b1b] pb-2 border-b border-outline-variant/10">
                 <span class="material-symbols-outlined text-base">toc</span>
                 目录
               </div>
@@ -287,6 +334,8 @@ const getTagColor = (tag: string) => {
                   v-for="item in toc"
                   :key="item.id"
                   @click="scrollToHeading(item.id)"
+                  @mouseenter="handleTocMouseEnter(item, $event)"
+                  @mouseleave="handleTocMouseLeave"
                   :class="[
                     activeId === item.id 
                       ? 'text-primary bg-zinc-800' 
@@ -345,6 +394,18 @@ const getTagColor = (tag: string) => {
                 </nav>
               </div>
             </div>
+          </div>
+        </Transition>
+      </Teleport>
+      
+      <Teleport to="body">
+        <Transition name="toc-tooltip">
+          <div 
+            v-if="hoveredTocItem"
+            class="fixed bg-zinc-900 border border-primary/30 px-3 py-2 font-mono text-sm text-primary z-[9999] shadow-xl max-w-[280px] break-words"
+            :style="{ left: `${tocTooltipPosition.x}px`, top: `${tocTooltipPosition.y}px` }"
+          >
+            <span class="text-green-400">$</span> {{ hoveredTocItem.text }}
           </div>
         </Transition>
       </Teleport>

@@ -6,6 +6,264 @@ export const useBlogStore = defineStore('blog', () => {
   const articles = ref<Article[]>([
     {
       id: '00',
+      title: '响应式布局踩坑实录：从 Pad 横屏到 2K 显示器的适配之旅',
+      slug: 'responsive-layout-troubleshooting',
+      excerpt: '记录一次响应式布局问题的排查与解决过程，涵盖滚动容器、固定高度冲突、移动端误判等多个实际问题的分析与修复...',
+      content: `# 响应式布局踩坑实录：从 Pad 横屏到 2K 显示器的适配之旅
+
+## 问题背景
+
+最近在测试博客项目时，发现了一系列响应式布局问题：
+
+1. **Pad 横屏展示**：页面超出屏幕，下方展示不全，无法滚动
+2. **1920×1080 分辨率**：首页最近文章列表只显示三条且不能滚动
+3. **About 页面**：出现大模块滚动，且出现页面级滚动条
+4. **移动端缩放**：触发开发者工具禁用提示
+
+本文记录了这些问题的排查思路和解决方案。
+
+## 问题一：文章列表无法滚动
+
+### 现象
+
+在 1920×1080 分辨率下，首页的最近文章列表只显示三条，且无法滚动查看更多内容。
+
+### 排查过程
+
+首先检查 ArticleList 组件的实现：
+
+\`\`\`vue
+<div class="flex-1 min-h-0 overflow-y-auto xl:overflow-hidden xl:flex xl:flex-col">
+  <div 
+    v-for="article in articles" 
+    class="xl:flex-1 flex items-center ..."
+  >
+</div>
+\`\`\`
+
+发现问题所在：\`xl:overflow-hidden\` 在大屏幕（≥1280px）下强制隐藏了滚动条。
+
+### 解决方案
+
+移除 \`xl:overflow-hidden\`，保留 \`overflow-y-auto\`：
+
+\`\`\`vue
+<div class="flex-1 min-h-0 overflow-y-auto xl:flex xl:flex-col">
+  <div 
+    v-for="article in articles" 
+    class="xl:flex-1 xl:min-h-[44px] flex items-center ..."
+  >
+</div>
+\`\`\`
+
+同时添加 \`xl:min-h-[44px]\` 确保文章项有最小高度，空间不足时触发滚动。
+
+### 关键点
+
+- \`overflow-y-auto\` 需要配合 \`min-h-0\` 或明确的高度才能生效
+- \`flex-1\` 子元素在 flex 容器中会优先扩展，需要设置 \`min-height\` 限制
+
+## 问题二：About 页面出现页面级滚动
+
+### 现象
+
+在 lg+ 分辨率下，About 页面出现页面级滚动条，而不是组件内部滚动。
+
+### 排查过程
+
+检查 About.vue 的布局结构：
+
+\`\`\`vue
+<div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-3 lg:h-full">
+    <div class="lg:h-full lg:overflow-y-auto">...</div>
+    <div class="lg:h-full lg:overflow-y-auto">...</div>
+    <div class="lg:h-full lg:overflow-y-auto">...</div>
+  </div>
+</div>
+\`\`\`
+
+问题在于：
+1. 外层容器设置了 \`lg:overflow-hidden\`，阻止了滚动
+2. 三列各自设置了 \`lg:h-full\`，但高度计算不准确
+3. 多层嵌套的滚动容器导致高度计算混乱
+
+### 解决方案
+
+简化滚动层级，统一在外层处理滚动：
+
+\`\`\`vue
+<div class="flex-1 min-h-0 overflow-y-auto">
+  <div class="grid grid-cols-1 lg:grid-cols-3">
+    <div>...</div>
+    <div>...</div>
+    <div>...</div>
+  </div>
+</div>
+\`\`\`
+
+移除所有 \`lg:h-full\` 和 \`lg:overflow-y-auto\`，让内容自然撑开，由外层容器统一处理滚动。
+
+### 关键点
+
+- 避免多层嵌套的滚动容器
+- \`h-full\` 需要父元素有明确的高度
+- 简化布局结构，减少高度计算的复杂度
+
+## 问题三：固定高度导致布局错乱
+
+### 现象
+
+在低分辨率下，Home 页面的固定高度元素占用过多空间，导致文章列表显示不全。
+
+### 排查过程
+
+检查 Home.vue 中的固定高度元素：
+
+\`\`\`vue
+<div class="h-64">访客统计</div>
+<div class="lg:h-64">MetricCard</div>
+<div class="lg:h-64">Security</div>
+\`\`\`
+
+这些固定高度在 2K 分辨率下表现完美，但在 1920×1080 或更低分辨率下，会占用过多空间。
+
+### 尝试的方案
+
+**方案一：使用 min-height + max-height**
+
+\`\`\`vue
+<div class="min-h-[180px] max-h-64">...</div>
+\`\`\`
+
+问题：在 2K 分辨率下，元素不会扩展到 256px，导致文章列表不铺满。
+
+**方案二：响应式高度**
+
+\`\`\`vue
+<div class="h-auto lg:h-64">...</div>
+\`\`\`
+
+问题：\`h-auto\` 在移动端可能导致布局不稳定。
+
+### 最终方案
+
+保持 lg+ 分辨率的固定高度，在低分辨率使用弹性布局：
+
+\`\`\`vue
+<!-- 访客统计：仅在 lg+ 显示，保持固定高度 -->
+<div class="hidden lg:flex h-64">...</div>
+
+<!-- MetricCard：lg+ 固定高度，低分辨率自适应 -->
+<div class="flex-1 lg:h-64">...</div>
+\`\`\`
+
+### 关键点
+
+- 固定高度在大屏幕表现好，但在小屏幕可能造成问题
+- 使用响应式类（\`lg:h-64\`）区分不同分辨率
+- \`hidden lg:flex\` 可以在小屏幕隐藏非必要元素
+
+## 问题四：移动端缩放触发开发者工具警告
+
+### 现象
+
+在移动端手动缩放页面时，会误触发开发者工具禁用提示。
+
+### 排查过程
+
+检查 App.vue 中的开发者工具检测逻辑：
+
+\`\`\`typescript
+const handleDevToolsOpen = () => {
+  const currentWidth = window.innerWidth
+  const currentHeight = window.innerHeight
+  
+  const widthThreshold = window.outerWidth - window.innerWidth > 160
+  const heightThreshold = window.outerHeight - window.innerHeight > 160
+  
+  if (widthThreshold || heightThreshold) {
+    showWarning()
+  }
+}
+\`\`\`
+
+问题在于：移动端缩放时，\`window.innerWidth/innerHeight\` 会变化，但 \`outerWidth/outerHeight\` 的差值检测逻辑会误判。
+
+### 解决方案
+
+在移动端完全禁用开发者工具检测：
+
+\`\`\`typescript
+const handleDevToolsOpen = () => {
+  const isMobile = /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  
+  if (isMobile) {
+    return // 移动端直接跳过检测
+  }
+  
+  // 桌面端检测逻辑...
+}
+\`\`\`
+
+### 关键点
+
+- 移动端用户几乎不可能打开开发者工具
+- 移动端的 \`outerWidth/outerHeight\` 行为与桌面端不同
+- 设备检测是解决问题的有效手段
+
+## 总结：响应式布局最佳实践
+
+### 1. 滚动容器原则
+
+\`\`\`
+正确的滚动容器结构：
+├── 外层容器：flex-1 min-h-0 overflow-y-auto
+└── 内容区域：自然高度，不设置 h-full
+\`\`\`
+
+### 2. 高度设置原则
+
+| 场景 | 推荐方案 |
+|------|----------|
+| 大屏幕固定布局 | \`lg:h-64\` |
+| 小屏幕自适应 | \`min-h-[80px]\` 或 \`h-auto\` |
+| 需要滚动 | \`min-h-0\` + \`overflow-y-auto\` |
+
+### 3. 响应式断点建议
+
+简化断点策略，减少维护成本：
+
+\`\`\`
+移动端：< 768px（竖屏手机）
+桌面端：≥ 768px（平板横屏 + 电脑）
+\`\`\`
+
+### 4. 调试技巧
+
+1. 使用浏览器开发者工具的设备模拟功能
+2. 检查 \`overflow\` 和 \`height\` 的计算值
+3. 使用 \`outline: 1px solid red\` 可视化元素边界
+4. 检查 \`min-h-0\` 是否正确设置
+
+## 结语
+
+响应式布局的难点在于：不同分辨率下的行为差异很大，很难用一套代码完美适配所有场景。关键是要：
+
+1. 理解 CSS Flexbox 和 Grid 的高度计算机制
+2. 合理设置滚动容器层级
+3. 使用响应式类区分不同设备
+4. 在关键断点进行充分测试
+
+希望这篇文章能帮助你避免类似的坑！`,
+      category: 'TECH',
+      tags: ['CSS', 'Responsive', 'Layout', 'Troubleshooting'],
+      date: '2026.03.24',
+      readTime: 15,
+      size: '12.8KB'
+    },
+    {
+      id: '01',
       title: '知寒博客前端项目介绍',
       slug: 'zh-blog-front-introduction',
       excerpt: '一个极简风格的个人技术博客前端项目，采用终端美学设计，打造沉浸式的阅读体验...',
@@ -176,7 +434,7 @@ npm run build
       size: '8.2KB'
     },
     {
-      id: '01',
+      id: '02',
       title: '深入理解 Vue 3 响应式系统',
       slug: 'vue3-reactivity-deep-dive',
       excerpt: '探索 Vue 3 响应式系统的核心原理，理解 Proxy、依赖收集与派发更新的工作机制...',
@@ -304,12 +562,12 @@ Vue 3 在响应式系统上做了大量优化：
 Vue 3 的响应式系统是一个精妙的设计，它通过 Proxy 实现了完整的响应式能力，同时通过 WeakMap 和依赖收集机制保证了性能。理解这些原理，有助于我们写出更高效的 Vue 应用。`,
       category: 'TECH',
       tags: ['Vue', 'JavaScript', 'Frontend'],
-      date: '2024.03.15',
+      date: '2026.03.15',
       readTime: 12,
       size: '8.5KB'
     },
     {
-      id: '02',
+      id: '03',
       title: '存在与虚无：萨特哲学的现代启示',
       slug: 'being-and-nothingness-sartre',
       excerpt: '探讨萨特存在主义哲学的核心概念，思考自由、选择与责任在当代的意义...',
@@ -387,12 +645,12 @@ Vue 3 的响应式系统是一个精妙的设计，它通过 Proxy 实现了完�
 在当代社会，萨特的哲学比以往任何时候都更加重要。它提醒我们：不要让他人定义你的人生，勇敢地承担自由的责任，成为你自己选择成为的人。`,
       category: 'PHILOSOPHY',
       tags: ['Existentialism', 'Sartre', 'Freedom'],
-      date: '2024.03.10',
+      date: '2026.03.10',
       readTime: 15,
       size: '12.3KB'
     },
     {
-      id: '03',
+      id: '04',
       title: '丝绸之路：东西方文明的交汇',
       slug: 'silk-road-civilization-exchange',
       excerpt: '追溯丝绸之路的历史脉络，探索这条古老商道如何塑造了世界文明的格局...',
@@ -500,12 +758,12 @@ Vue 3 的响应式系统是一个精妙的设计，它通过 Proxy 实现了完�
 让我们从历史中汲取智慧，共同建设一个更加开放、包容的世界。`,
       category: 'HISTORY',
       tags: ['Silk Road', 'Civilization', 'Exchange'],
-      date: '2024.03.05',
+      date: '2026.03.05',
       readTime: 18,
       size: '15.2KB'
     },
     {
-      id: '04',
+      id: '05',
       title: 'TypeScript 类型体操：从入门到精通',
       slug: 'typescript-type-gymnastics',
       excerpt: '深入探索 TypeScript 的高级类型系统，掌握条件类型、映射类型、模板字面量类型等高级技巧...',
@@ -777,12 +1035,12 @@ const isUser = (value: unknown): value is User =>
 TypeScript 的类型系统非常强大，掌握类型体操可以让我们写出更安全、更优雅的代码。但也要记住：类型是为了帮助我们，而不是束缚我们。在实际项目中，要在类型安全和开发效率之间找到平衡。`,
       category: 'TECH',
       tags: ['TypeScript', 'Type System', 'Frontend'],
-      date: '2024.02.28',
+      date: '2026.02.28',
       readTime: 20,
       size: '18.5KB'
     },
     {
-      id: '05',
+      id: '06',
       title: '斯多葛哲学：内心的堡垒',
       slug: 'stoicism-inner-citadel',
       excerpt: '探索斯多葛学派的智慧，学习如何在不确定的世界中保持内心的平静与力量...',
@@ -959,12 +1217,12 @@ TypeScript 的类型系统非常强大，掌握类型体操可以让我们写出
 让我们建造内心的堡垒，在风雨中保持平静，在困难中保持尊严。`,
       category: 'PHILOSOPHY',
       tags: ['Stoicism', 'Wisdom', 'Life'],
-      date: '2024.02.20',
+      date: '2026.02.20',
       readTime: 16,
       size: '14.8KB'
     },
     {
-      id: '06',
+      id: '07',
       title: '工业革命：改变世界的力量',
       slug: 'industrial-revolution',
       excerpt: '回顾工业革命的历史进程，理解这场深刻变革如何重塑了人类社会...',
@@ -1229,7 +1487,7 @@ TypeScript 的类型系统非常强大，掌握类型体操可以让我们写出
 让我们从历史中汲取智慧，在追求进步的同时，守护人类的尊严和地球的未来。`,
       category: 'HISTORY',
       tags: ['Industrial Revolution', 'Technology', 'Society'],
-      date: '2024.02.15',
+      date: '2026.02.15',
       readTime: 22,
       size: '19.5KB'
     }

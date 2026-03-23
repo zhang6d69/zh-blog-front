@@ -40,13 +40,18 @@ const handleContextMenu = (e: MouseEvent) => {
 const handleDevToolsOpen = () => {
   if (!siteConfig.features.disableDevTools) return
 
+  const isMobile = /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  
+  if (isMobile) {
+    return
+  }
+
   const currentWidth = window.innerWidth
   const currentHeight = window.innerHeight
   
   const widthChanged = Math.abs(currentWidth - lastWidth)
   const heightChanged = Math.abs(currentHeight - lastHeight)
 
-  const isMobile = /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)
   const isEdge = /Edg/i.test(navigator.userAgent)
   
   const isOrientationChange = (
@@ -60,7 +65,7 @@ const handleDevToolsOpen = () => {
     return
   }
   
-  if ((isMobile || isEdge) && (widthChanged > 100 || heightChanged > 100)) {
+  if (isEdge && (widthChanged > 100 || heightChanged > 100)) {
     lastWidth = currentWidth
     lastHeight = currentHeight
     return

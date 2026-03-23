@@ -107,7 +107,7 @@ const hideTooltip = () => {
       </div>
 
       <div class="lg:col-span-2 flex flex-col min-h-0 animate-slide-in-right">
-        <ArticleList :articles="store.articles.slice(0, 5)" :show-index="true" class="flex-1 min-h-[150px]" />
+        <ArticleList :articles="store.articles.slice(0, 5)" :show-index="true" class="flex-1 min-h-0" />
         
         <div class="flex flex-col sm:flex-row gap-3 md:gap-6 mt-3 md:mt-6 shrink-0">
           <div class="grid grid-cols-3 sm:flex sm:flex-col gap-2 flex-1 lg:h-64">

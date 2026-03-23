@@ -95,7 +95,7 @@ const getTechColor = (tech: string) => {
           <div class="flex flex-col gap-2 md:gap-3">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="font-mono text-xs md:text-sm text-outline shrink-0">{{ project.id }}</span>
+                <span class="font-mono text-xs md:text-sm text-outline shrink-0">{{ String(index).padStart(2, '0') }}</span>
                 <h2 class="font-mono text-sm md:text-base text-white tracking-tight truncate group-hover:text-green-400 transition-colors">
                   {{ project.title }}
                 </h2>
